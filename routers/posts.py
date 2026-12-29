@@ -22,7 +22,7 @@ def create_post(post: createPost, authorization: str | None = Depends(auth_heade
 def get_posts():
 
     posts = list_posts()
-    return {"Posts" : posts}
+    return {"posts" : posts}
 
 
 @router.get("/posts/{post_id}")
@@ -58,4 +58,4 @@ def delete_post(post_id : int, authorization: str | None = Depends(auth_header))
 
     remove_post(post_id)
 
-    return {"Message" : "Successfully deleted mate"}
+    return {"message" : "Successfully deleted mate"}
