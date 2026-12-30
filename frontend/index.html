@@ -1,0 +1,435 @@
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chirp</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1d2329;
+    --muted: #6b7680;
+    --border: #e1e5ea;
+    --accent: #1d7fd6;
+    --accent-dark: #1666ad;
+    --danger: #c8372d;
+    --liked: #d6336c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    z-index: 1;
+  }
+  .bar {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 1.4rem; color: var(--accent); }
+  label { font-size: 0.9rem; color: var(--muted); }
+  select {
+    font: inherit;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--text);
+  }
+  main { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+  #errors { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .error {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    background: #fdecea;
+    border: 1px solid #f5c2bd;
+    color: #8a1f17;
+    border-radius: 8px;
+    font-size: 0.92rem;
+  }
+  .error button {
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  #composer { margin-bottom: 16px; }
+  #composer textarea {
+    width: 100%;
+    min-height: 80px;
+    resize: vertical;
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  #composer textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .composer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+
+  button.primary {
+    font: inherit;
+    font-weight: 600;
+    padding: 6px 16px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  button:disabled { opacity: 0.55; cursor: default; }
+
+  #timeline { display: flex; flex-direction: column; gap: 10px; }
+  .post-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .username { font-weight: 600; }
+  .you {
+    font-size: 0.75rem;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 0 6px;
+    margin-left: 6px;
+  }
+  .post-text { margin: 6px 0 10px; white-space: pre-wrap; word-wrap: break-word; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .actions button {
+    font: inherit;
+    font-size: 0.88rem;
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .actions button.like:hover:not(:disabled) { border-color: var(--liked); color: var(--liked); }
+  .actions button.unlike { border-color: var(--liked); color: var(--liked); }
+  .actions button.delete { margin-left: auto; }
+  .actions button.delete:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+  .likes { font-size: 0.88rem; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <h1>chirp</h1>
+    <div>
+      <label for="token">Signed in as</label>
+      <select id="token">
+        <option value="najad-token">najad-token</option>
+        <option value="sara-token">sara-token</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="errors" aria-live="polite"></div>
+
+  <form id="composer" class="card">
+    <textarea id="post-text" placeholder="What's happening?" maxlength="1000" required></textarea>
+    <div class="composer-row">
+      <span class="muted" id="char-count">0</span>
+      <button type="submit" class="primary" id="post-btn">Post</button>
+    </div>
+  </form>
+
+  <div class="composer-row" style="margin: 0 0 8px;">
+    <span class="muted" id="status"></span>
+    <button type="button" class="primary" id="refresh-btn" style="padding: 3px 12px; font-size: 0.85rem;">Refresh</button>
+  </div>
+
+  <div id="timeline"></div>
+</main>
+
+<script>
+  const API = "http://localhost:8000";
+
+  // Mirrors the hardcoded tokens in database/store.py. The API doesn't expose
+  // "who am I", so the page needs this to know which posts are yours.
+  // The server still checks ownership on delete.
+  const TOKEN_USER_IDS = { "najad-token": 1, "sara-token": 2 };
+
+  const tokenSelect = document.getElementById("token");
+  const errorsEl = document.getElementById("errors");
+  const timelineEl = document.getElementById("timeline");
+  const statusEl = document.getElementById("status");
+  const composer = document.getElementById("composer");
+  const textArea = document.getElementById("post-text");
+  const charCount = document.getElementById("char-count");
+  const postBtn = document.getElementById("post-btn");
+  const refreshBtn = document.getElementById("refresh-btn");
+
+  // Remembers which posts this token has liked, so the button can toggle.
+  // (The API's post list doesn't say whether the current user liked a post.)
+  const likedKey = () => "chirp-liked:" + tokenSelect.value;
+  const getLiked = () => new Set(JSON.parse(localStorage.getItem(likedKey()) || "[]"));
+  const saveLiked = (set) => localStorage.setItem(likedKey(), JSON.stringify([...set]));
+
+  tokenSelect.value = localStorage.getItem("chirp-token") || "najad-token";
+
+  // ---- API helper ---------------------------------------------------------
+
+  class ApiError extends Error {}
+
+  async function api(method, path, body) {
+    const headers = { Authorization: "Bearer " + tokenSelect.value };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+
+    let res;
+    try {
+      res = await fetch(API + path, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    } catch (e) {
+      throw new ApiError(
+        `${method} ${path}: could not reach the API at ${API}. ` +
+        "Is the server running, and does it allow cross-origin (CORS) requests from this page?"
+      );
+    }
+
+    let data = null;
+    const raw = await res.text();
+    if (raw) {
+      try { data = JSON.parse(raw); } catch { data = raw; }
+    }
+
+    if (!res.ok) {
+      throw new ApiError(`${method} ${path} failed (${res.status}): ${describeDetail(data, res.statusText)}`);
+    }
+    return data;
+  }
+
+  function describeDetail(data, fallback) {
+    if (data && typeof data === "object" && "detail" in data) {
+      const d = data.detail;
+      if (typeof d === "string") return d;
+      // FastAPI validation errors (422) come back as a list
+      if (Array.isArray(d)) return d.map((e) => `${(e.loc || []).join(".")}: ${e.msg}`).join("; ");
+      return JSON.stringify(d);
+    }
+    if (typeof data === "string" && data) return data;
+    return fallback || "Unknown error";
+  }
+
+  function showError(err) {
+    const box = document.createElement("div");
+    box.className = "error";
+    const msg = document.createElement("span");
+    msg.textContent = err instanceof Error ? err.message : String(err);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss");
+    close.textContent = "×";
+    close.onclick = () => box.remove();
+    box.append(msg, close);
+    errorsEl.prepend(box);
+    while (errorsEl.children.length > 5) errorsEl.lastChild.remove();
+  }
+
+  // ---- Timeline -----------------------------------------------------------
+
+  function likeCountOf(post) {
+    for (const k of ["like_count", "likes_count", "likes"]) {
+      if (typeof post[k] === "number") return post[k];
+    }
+    return null;
+  }
+
+  function renderPosts(posts) {
+    timelineEl.replaceChildren();
+    if (!posts.length) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "No posts yet. Write the first one!";
+      timelineEl.append(p);
+      return;
+    }
+
+    const myId = TOKEN_USER_IDS[tokenSelect.value];
+    const liked = getLiked();
+
+    for (const post of posts) {
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const head = document.createElement("div");
+      head.className = "post-head";
+      const who = document.createElement("span");
+      const name = document.createElement("span");
+      name.className = "username";
+      name.textContent = "@" + (post.username || "user" + post.owner_id);
+      who.append(name);
+      if (post.owner_id === myId) {
+        const you = document.createElement("span");
+        you.className = "you";
+        you.textContent = "you";
+        who.append(you);
+      }
+      const id = document.createElement("span");
+      id.className = "muted";
+      id.textContent = "#" + post.id;
+      head.append(who, id);
+
+      const text = document.createElement("p");
+      text.className = "post-text";
+      text.textContent = post.text;
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const isLiked = liked.has(post.id);
+      const likeBtn = document.createElement("button");
+      likeBtn.type = "button";
+      likeBtn.className = isLiked ? "unlike" : "like";
+      likeBtn.textContent = isLiked ? "♥ Unlike" : "♡ Like";
+      likeBtn.onclick = () => toggleLike(post.id, isLiked, likeBtn);
+
+      const count = likeCountOf(post);
+      const likes = document.createElement("span");
+      likes.className = "likes";
+      likes.textContent = count === null ? "– likes" : `${count} like${count === 1 ? "" : "s"}`;
+      if (count === null) likes.title = "The API didn't return a like count for this post";
+
+      actions.append(likeBtn, likes);
+
+      if (post.owner_id === myId) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "delete";
+        del.textContent = "Delete";
+        del.onclick = () => deletePost(post.id, del);
+        actions.append(del);
+      }
+
+      card.append(head, text, actions);
+      timelineEl.append(card);
+    }
+  }
+
+  async function loadPosts() {
+    refreshBtn.disabled = true;
+    statusEl.textContent = "Loading…";
+    try {
+      const data = await api("GET", "/posts");
+      const posts = (data && data.posts) || [];
+      renderPosts(posts);
+      statusEl.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"}`;
+    } catch (e) {
+      statusEl.textContent = "Couldn't load posts";
+      showError(e);
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  }
+
+  // ---- Actions ------------------------------------------------------------
+
+  async function createPost(event) {
+    event.preventDefault();
+    const text = textArea.value.trim();
+    if (!text) return;
+    postBtn.disabled = true;
+    try {
+      await api("POST", "/posts", { text });
+      textArea.value = "";
+      updateCount();
+      await loadPosts();
+    } catch (e) {
+      showError(e);
+    } finally {
+      postBtn.disabled = false;
+    }
+  }
+
+  async function toggleLike(postId, isLiked, btn) {
+    btn.disabled = true;
+    try {
+      await api(isLiked ? "DELETE" : "POST", `/posts/${postId}/like`);
+      const liked = getLiked();
+      isLiked ? liked.delete(postId) : liked.add(postId);
+      saveLiked(liked);
+      await loadPosts();
+    } catch (e) {
+      showError(e);
+      btn.disabled = false;
+    }
+  }
+
+  async function deletePost(postId, btn) {
+    if (!confirm("Delete this post?")) return;
+    btn.disabled = true;
+    try {
+      await api("DELETE", `/posts/${postId}`);
+      await loadPosts();
+    } catch (e) {
+      showError(e);
+      btn.disabled = false;
+    }
+  }
+
+  function updateCount() {
+    charCount.textContent = `${textArea.value.length} / ${textArea.maxLength}`;
+  }
+
+  // ---- Wiring -------------------------------------------------------------
+
+  composer.addEventListener("submit", createPost);
+  textArea.addEventListener("input", updateCount);
+  textArea.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) composer.requestSubmit();
+  });
+  refreshBtn.addEventListener("click", loadPosts);
+  tokenSelect.addEventListener("change", () => {
+    localStorage.setItem("chirp-token", tokenSelect.value);
+    loadPosts();
+  });
+
+  updateCount();
+  loadPosts();
+</script>
+</body>
+</html>

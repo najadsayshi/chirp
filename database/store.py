@@ -40,11 +40,20 @@ def list_posts(): #list all posts from the database
 
     results = []
     with psycopg.connect(DATABASE_URL) as conn:
-        rows = conn.execute('SELECT posts.id, posts.owner_id,posts.text,users.username FROM posts join users on posts.owner_id = users.id ORDER BY posts.id DESC').fetchall()
+        rows = conn.execute('''
+            SELECT posts.id, posts.owner_id, posts.text, users.username,
+                COUNT(likes.user_id) AS likes
+            FROM posts
+            JOIN users ON posts.owner_id = users.id
+            LEFT JOIN likes ON likes.post_id = posts.id
+            GROUP BY posts.id, users.username
+            ORDER BY posts.id DESC
+        ''').fetchall()
+
 
 
     for row in rows:
-        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3]})
+        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3], "likes": row[4]})
     return results
 
 
