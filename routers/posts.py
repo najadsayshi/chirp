@@ -7,13 +7,17 @@ router = APIRouter()
 auth_header = APIKeyHeader(name="Authorization", auto_error=False)
 
 
+def get_current_user(authorization : str | None = Depends(auth_header)):
+
+    user_id = get_user_from_token(authorization)
+    if user_id is None:
+        raise HTTPException(status_code=401,detail="Login First bro")
+    return user_id
+
 
 @router.post("/posts", status_code=201)
-def create_post(post: createPost, authorization: str | None = Depends(auth_header)):
-    owner_id = get_user_from_token(authorization)       
-    if owner_id is None:                                
-        raise HTTPException(status_code=401, detail="Invalid token")
-
+def create_post(post: createPost, owner_id : int = Depends(get_current_user)):
+    
     post_id = save_post(owner_id, post.text)           
     return {"message": "Post created successfully", "post_id": post_id}
 
@@ -37,13 +41,7 @@ def get_post(post_id: int):
 
 
 @router.delete("/posts/{post_id}")
-def delete_post(post_id : int, authorization: str | None = Depends(auth_header)):
-
-    owner_id = get_user_from_token(authorization)
-
-    if owner_id is None:
-        raise HTTPException(status_code=401, detail="Invalid token")
-
+def delete_post(post_id : int, owner_id : int = Depends(get_current_user)):
 
     post = read_post(post_id)
 
@@ -63,11 +61,8 @@ def delete_post(post_id : int, authorization: str | None = Depends(auth_header))
 
 
 @router.post("/posts/{post_id}/like")
-def like(post_id : int, authorization : str | None = Depends(auth_header)):
-    user_id = get_user_from_token(authorization)
-    if user_id is None:
-        raise HTTPException(status_code=401,detail="Login bro , you need to login to like a post")
-
+def like(post_id : int, user_id : int = Depends(get_current_user)):
+    
     post = read_post(post_id)
     if post is None:
         raise HTTPException(status_code=404,detail="Post not found bro")
@@ -79,10 +74,7 @@ def like(post_id : int, authorization : str | None = Depends(auth_header)):
 
 
 @router.delete("/posts/{post_id}/like")
-def unlike(post_id : int, authorization : str | None = Depends(auth_header)):
-    user_id = get_user_from_token(authorization)
-    if user_id is None:
-        raise HTTPException(status_code=401,detail="Login bro , you need to login to like a post")
+def unlike(post_id : int, user_id : int = Depends(get_current_user)):
 
     post = read_post(post_id)
     if post is None:
