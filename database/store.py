@@ -1,9 +1,21 @@
 import os
 import psycopg
 from dotenv import load_dotenv
+from psycopg_pool import ConnectionPool
+
 
 load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
+
+#database pooling
+pool = ConnectionPool(DATABASE_URL,
+                      max_size=5,
+                      min_size=1,
+                      open=True,
+                      check=ConnectionPool.check_connection)
+
+
+
 
 
 class Post:
@@ -29,7 +41,7 @@ def get_user_from_token(header): #getting the user from the token provided in th
 
 def save_post(owner_id,text): #saving the post to the database and returning the id of the post
 
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         row = conn.execute(
             'INSERT INTO posts (owner_id,text) VALUES (%s,%s) RETURNING id',(owner_id,text)
         ).fetchone()
@@ -39,7 +51,7 @@ def save_post(owner_id,text): #saving the post to the database and returning the
 def list_posts(): #list all posts from the database
 
     results = []
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         rows = conn.execute('''
             SELECT posts.id, posts.owner_id, posts.text, users.username,
                 COUNT(likes.user_id) AS likes
@@ -61,7 +73,7 @@ def list_posts(): #list all posts from the database
 
 def read_post(post_id):  #reading one single post , updated to read from the databse
 
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         row = conn.execute(
             'SELECT owner_id,text FROM posts where id = %s',(post_id,)).fetchone()
     if row is None:
@@ -73,7 +85,7 @@ def read_post(post_id):  #reading one single post , updated to read from the dat
 def remove_post(post_id): #delete single post from the database
 
 
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         conn.execute(
             'DELETE FROM posts where id = %s',(post_id,)
         )
@@ -81,7 +93,7 @@ def remove_post(post_id): #delete single post from the database
 
 
 def like_post(user_id, post_id):  #Liking post , updated to like post in the database
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         conn.execute(
             "INSERT INTO likes (user_id, post_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
             (user_id, post_id)
@@ -96,11 +108,11 @@ def like_post(user_id, post_id):  #Liking post , updated to like post in the dat
 
 
 def unlike_post(user_id,post_id):
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         conn.execute('DELETE FROM likes WHERE user_id = %s and post_id = %s',(user_id,post_id))
 
 
 def count_likes(post_id):
-    with psycopg.connect(DATABASE_URL) as conn:
+    with pool.connection() as conn:
         count = conn.execute('SELECT COUNT(*) from likes where post_id = %s',(post_id,)).fetchone()[0]
     return count

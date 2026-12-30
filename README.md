@@ -7,6 +7,7 @@ A small Twitter-like backend API built with **FastAPI** and **PostgreSQL**. User
 - [FastAPI](https://fastapi.tiangolo.com/): web framework
 - [Uvicorn](https://www.uvicorn.org/): ASGI server
 - [PostgreSQL](https://www.postgresql.org/) via [psycopg 3](https://www.psycopg.org/psycopg3/): storage
+- [psycopg_pool](https://www.psycopg.org/psycopg3/docs/advanced/pool.html): database connection pool
 - [python-dotenv](https://github.com/theskumar/python-dotenv): loads environment variables from `.env`
 
 ## Project structure
@@ -180,7 +181,23 @@ Liking the same post twice counts once. To unlike, send the same request with `-
 | `401`  | Missing or invalid token                  |
 | `403`  | You're trying to delete someone else's post |
 | `404`  | Post not found                            |
-| `422`  | The request body or post ID is the wrong shape |
+| `422`  | Invalid request body or id                |
+
+## Performance
+
+**Problem:** liking a post felt very slow.
+
+**How I found it:** I timed the database connection and queries separately with `test_speed.py`. Connecting took about 0.6-0.7s, and each round trip to the database took about 0.096s. Every store function opened a new connection, and one like calls three of them. The database was also in a different region, far from the server.
+
+**Results** for `POST /posts/{id}/like`, timed with curl:
+
+| Setup                                           | Time                                  |
+|-------------------------------------------------|---------------------------------------|
+| New connection per query                        | ~3s (estimated from the measured parts) |
+| With a connection pool (`psycopg_pool`)         | 1.15s                                 |
+| Pool + database moved to London                 | 0.15s                                 |
+
+**Why it still took 1.15s with a pool:** one like makes about 12 round trips, and 12 x 0.096s = 1.15s. The time was network distance, not SQL.
 
 ## Roadmap
 
