@@ -15,9 +15,6 @@ class Post:
 
 tokens = {"najad-token" : 1,"sara-token":2}
 
-next_id = 101
-posts = {42: Post(10,"Sara says Hi"),100 : Post(7,"Najad Says Hi")}
-
 def get_user_from_token(header): #getting the user from the token provided in the header
  
     if header is None:
@@ -43,11 +40,11 @@ def list_posts(): #list all posts from the database
 
     results = []
     with psycopg.connect(DATABASE_URL) as conn:
-        rows = conn.execute('SELECT id, owner_id, text FROM posts ORDER BY id DESC').fetchall()
+        rows = conn.execute('SELECT posts.id, posts.owner_id,posts.text,users.username FROM posts join users on posts.owner_id = users.id ORDER BY posts.id DESC').fetchall()
 
-    print(rows)
+
     for row in rows:
-        results.append({"id": row[0], "owner_id": row[1], "text": row[2]})
+        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3]})
     return results
 
 
@@ -72,3 +69,29 @@ def remove_post(post_id): #delete single post from the database
             'DELETE FROM posts where id = %s',(post_id,)
         )
 
+
+
+def like_post(user_id, post_id):  #Liking post , updated to like post in the database
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute(
+            "INSERT INTO likes (user_id, post_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (user_id, post_id)
+        )
+
+
+# You write these two:
+
+# unlike_post(user_id, post_id)
+# count_likes(post_id), using fetchone() and returning row[0]
+
+
+
+def unlike_post(user_id,post_id):
+    with psycopg.connect(DATABASE_URL) as conn:
+        conn.execute('DELETE FROM likes WHERE user_id = %s and post_id = %s',(user_id,post_id))
+
+
+def count_likes(post_id):
+    with psycopg.connect(DATABASE_URL) as conn:
+        count = conn.execute('SELECT COUNT(*) from likes where post_id = %s',(post_id,)).fetchone()[0]
+    return count

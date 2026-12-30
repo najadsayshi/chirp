@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import APIKeyHeader
 from models import createPost
-from database.store import get_user_from_token, save_post, list_posts, read_post, remove_post
+from database.store import get_user_from_token, save_post, list_posts, read_post, remove_post, like_post, count_likes, unlike_post
 router = APIRouter()
 
 auth_header = APIKeyHeader(name="Authorization", auto_error=False)
@@ -59,3 +59,36 @@ def delete_post(post_id : int, authorization: str | None = Depends(auth_header))
     remove_post(post_id)
 
     return {"message" : "Successfully deleted mate"}
+
+
+
+@router.post("/posts/{post_id}/like")
+def like(post_id : int, authorization : str | None = Depends(auth_header)):
+    user_id = get_user_from_token(authorization)
+    if user_id is None:
+        raise HTTPException(status_code=401,detail="Login bro , you need to login to like a post")
+
+    post = read_post(post_id)
+    if post is None:
+        raise HTTPException(status_code=404,detail="Post not found bro")
+
+    like_post(user_id,post_id)
+    count = count_likes(post_id)
+    return {"post_id": post_id, "likes": count}
+
+
+
+@router.delete("/posts/{post_id}/like")
+def unlike(post_id : int, authorization : str | None = Depends(auth_header)):
+    user_id = get_user_from_token(authorization)
+    if user_id is None:
+        raise HTTPException(status_code=401,detail="Login bro , you need to login to like a post")
+
+    post = read_post(post_id)
+    if post is None:
+        raise HTTPException(status_code=404,detail="Post not found bro")
+
+    unlike_post(user_id,post_id)
+    count = count_likes(post_id)
+    return {"post_id": post_id, "likes": count}
+
