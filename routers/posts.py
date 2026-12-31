@@ -41,7 +41,7 @@ def get_post(post_id: int):
 
 
 @router.delete("/posts/{post_id}")
-def delete_post(post_id : int, owner_id : int = Depends(get_current_user)):
+def delete_post(post_id : int, user_id : int = Depends(get_current_user)):
 
     post = read_post(post_id)
 
@@ -51,7 +51,7 @@ def delete_post(post_id : int, owner_id : int = Depends(get_current_user)):
 
     post_owner_id = post.owner_id
     
-    if post_owner_id != owner_id:
+    if post_owner_id != user_id:
         raise HTTPException(status_code=403, detail="Not authorised to do this ,sorry mate")
 
     remove_post(post_id)

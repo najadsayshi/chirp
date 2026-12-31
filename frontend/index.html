@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -6,160 +6,428 @@
 <title>chirp</title>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --card: #ffffff;
-    --text: #1d2329;
-    --muted: #6b7680;
-    --border: #e1e5ea;
-    --accent: #1d7fd6;
-    --accent-dark: #1666ad;
-    --danger: #c8372d;
-    --liked: #d6336c;
+    color-scheme: light dark;
+    --bg: #eaf0ef;
+    --surface: #ffffff;
+    --sunken: #f3f7f6;
+    --text: #12282b;
+    --muted: #566b6e;
+    --border: #d8e2e1;
+    --canary: #ffd02e;
+    --canary-hover: #f7c10a;
+    --on-canary: #2b2100;
+    --focus: #14707c;
+    --danger: #b9342a;
+    --danger-bg: #fdeeec;
+    --liked: #cf2f55;
+    --liked-bg: #fdebf0;
+    --sky: #b5dfe8;
+    --cloud: rgb(255 255 255 / 75%);
+    --avatar-l: 86%;
+    --avatar-c: 0.075;
+    --avatar-text: 32%;
+    --shadow: 0 1px 2px rgb(18 40 43 / 5%), 0 10px 30px -14px rgb(18 40 43 / 18%);
   }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1b1d;
+      --surface: #16272a;
+      --sunken: #1c3033;
+      --text: #e8f0ef;
+      --muted: #9bb0b2;
+      --border: #2a4044;
+      --canary-hover: #ffdc62;
+      --focus: #6cc5d1;
+      --danger: #ff9b90;
+      --danger-bg: #3b2322;
+      --liked: #ff86a2;
+      --liked-bg: #3b2430;
+      --sky: #14363f;
+      --cloud: rgb(160 205 215 / 7%);
+      --avatar-l: 38%;
+      --avatar-c: 0.065;
+      --avatar-text: 92%;
+      --shadow: 0 10px 30px -14px rgb(0 0 0 / 50%);
+    }
+  }
+
   * { box-sizing: border-box; }
   body {
     margin: 0;
+    min-height: 100vh;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    line-height: 1.45;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
+  button, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  svg { display: block; flex: none; }
+  .muted { color: var(--muted); font-size: 0.875rem; }
+
+  /* Header */
   header {
     position: sticky;
     top: 0;
-    background: var(--card);
+    z-index: 2;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
-    z-index: 1;
   }
   .bar {
-    max-width: 600px;
+    max-width: 640px;
     margin: 0 auto;
-    padding: 12px 16px;
+    padding: 10px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
-  h1 { margin: 0; font-size: 1.4rem; color: var(--accent); }
-  label { font-size: 0.9rem; color: var(--muted); }
-  select {
-    font: inherit;
-    padding: 4px 8px;
+  .brand { display: flex; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+  .account {
+    position: relative;
+    display: flex;
+    align-items: center;
     border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--card);
-    color: var(--text);
+    border-radius: 999px;
+    background: var(--sunken);
   }
-  main { max-width: 600px; margin: 0 auto; padding: 16px; }
+  .account .avatar { position: absolute; left: 5px; pointer-events: none; }
+  .account svg { position: absolute; right: 12px; color: var(--muted); pointer-events: none; }
+  .account select {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    padding: 7px 34px 7px 42px;
+    font-size: 0.925rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .account option { background: var(--surface); color: var(--text); }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-  #errors { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    user-select: none;
+    background: oklch(var(--avatar-l) var(--avatar-c) var(--hue, 200));
+    color: oklch(var(--avatar-text) 0.06 var(--hue, 200));
+  }
+  .avatar.small { width: 28px; height: 28px; font-size: 0.8rem; }
+
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 64px; }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Errors */
+  #errors { display: flex; flex-direction: column; gap: 8px; }
+  #errors:not(:empty) { margin-bottom: 16px; }
   .error {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
-    padding: 10px 12px;
-    background: #fdecea;
-    border: 1px solid #f5c2bd;
-    color: #8a1f17;
-    border-radius: 8px;
-    font-size: 0.92rem;
+    padding: 12px 8px 12px 16px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-radius: 12px;
+    font-size: 0.925rem;
   }
+  .error span { min-width: 0; overflow-wrap: anywhere; }
   .error button {
-    border: none;
+    border: 0;
+    border-radius: 50%;
     background: none;
-    color: inherit;
-    font-size: 1.1rem;
-    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    margin: -3px 0;
+    font-size: 1.25rem;
     line-height: 1;
-    padding: 0;
+    flex: none;
   }
 
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px;
-  }
-  #composer { margin-bottom: 16px; }
+  /* Composer */
+  #composer { display: flex; gap: 12px; padding: 16px; }
+  #composer:focus-within { border-color: var(--focus); }
+  .composer-body { flex: 1; min-width: 0; }
   #composer textarea {
+    display: block;
     width: 100%;
-    min-height: 80px;
-    resize: vertical;
-    font: inherit;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    min-height: 76px;
+    max-height: 50vh;
+    field-sizing: content;
+    resize: none;
+    border: 0;
+    outline: 0;
+    padding: 8px 0;
+    background: transparent;
+    font-size: 1.15rem;
   }
-  #composer textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #composer textarea::placeholder { color: var(--muted); opacity: 1; }
   .composer-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
   }
-  .muted { color: var(--muted); font-size: 0.85rem; }
+  #char-count { font-variant-numeric: tabular-nums; }
+  #char-count.near { color: var(--danger); font-weight: 600; }
 
-  button.primary {
-    font: inherit;
-    font-weight: 600;
-    padding: 6px 16px;
-    border: none;
+  .btn {
+    border: 0;
     border-radius: 999px;
-    background: var(--accent);
-    color: #fff;
-    cursor: pointer;
+    padding: 8px 20px;
+    font-weight: 700;
+    background: var(--sunken);
+    transition: background-color 0.15s;
   }
-  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
-  button:disabled { opacity: 0.55; cursor: default; }
+  .btn.primary { background: var(--canary); color: var(--on-canary); }
+  .btn.primary:hover:not(:disabled) { background: var(--canary-hover); }
+  .btn.danger { background: var(--danger); color: var(--surface); }
 
-  #timeline { display: flex; flex-direction: column; gap: 10px; }
-  .post-head {
+  /* Timeline */
+  .feed-head {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 4px 10px;
   }
-  .username { font-weight: 600; }
+  .feed-head h2 { margin: 0; font-size: 1.15rem; letter-spacing: -0.015em; }
+  #refresh-btn {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: none;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  #refresh-btn:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+  #refresh-btn:disabled svg { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #timeline { overflow: hidden; }
+  #timeline:empty { display: none; }
+  .post {
+    display: flex;
+    gap: 12px;
+    padding: 16px 16px 10px;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+  }
+  .post + .post { border-top: 1px solid var(--border); }
+  .post-body { flex: 1; min-width: 0; }
+  .post-head { display: flex; align-items: center; gap: 8px; }
+  .username { font-weight: 700; overflow-wrap: anywhere; }
   .you {
     font-size: 0.75rem;
-    color: var(--accent);
-    border: 1px solid var(--accent);
+    font-weight: 700;
+    line-height: 1.5;
+    background: var(--canary);
+    color: var(--on-canary);
     border-radius: 999px;
-    padding: 0 6px;
-    margin-left: 6px;
+    padding: 0 8px;
   }
-  .post-text { margin: 6px 0 10px; white-space: pre-wrap; word-wrap: break-word; }
-  .actions { display: flex; gap: 8px; align-items: center; }
+  .post-head .muted { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .post-text { margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .actions { display: flex; justify-content: space-between; margin: 0 -10px; }
   .actions button {
-    font: inherit;
-    font-size: 0.88rem;
-    padding: 3px 10px;
-    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 0;
     border-radius: 999px;
-    background: var(--card);
+    background: none;
     color: var(--muted);
-    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.15s, color 0.15s;
   }
-  .actions button.like:hover:not(:disabled) { border-color: var(--liked); color: var(--liked); }
-  .actions button.unlike { border-color: var(--liked); color: var(--liked); }
-  .actions button.delete { margin-left: auto; }
-  .actions button.delete:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
-  .likes { font-size: 0.88rem; color: var(--muted); }
-  .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+  .actions .like:hover:not(:disabled), .actions .like.on { color: var(--liked); }
+  .actions .like:hover:not(:disabled) { background: var(--liked-bg); }
+  .actions .like.on svg { fill: currentColor; }
+  .actions .delete:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger); }
+
+  .empty { text-align: center; color: var(--muted); padding: 48px 24px; }
+  .empty svg { margin: 0 auto 14px; }
+  .empty strong { display: block; color: var(--text); font-size: 1.1rem; }
+
+  /* Delete dialog */
+  dialog {
+    width: min(360px, calc(100vw - 32px));
+    padding: 24px;
+    color: var(--text);
+  }
+  dialog::backdrop { background: rgb(8 20 22 / 55%); }
+  dialog h2 { margin: 0 0 4px; font-size: 1.2rem; letter-spacing: -0.015em; }
+  dialog p { margin: 0 0 20px; color: var(--muted); }
+  dialog form { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Sky behind the page: clouds by day, stars by night */
+  body { position: relative; }
+  .sky {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 460px;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: linear-gradient(var(--sky), var(--bg));
+  }
+  .cloud { position: absolute; left: 0; color: var(--cloud); animation: drift linear infinite; }
+  .cloud:nth-of-type(2) { top: 86px; animation-duration: 95s; animation-delay: -12s; }
+  .cloud:nth-of-type(3) { top: 200px; animation-duration: 140s; animation-delay: -112s; }
+  .cloud:nth-of-type(4) { top: 290px; animation-duration: 115s; animation-delay: -58s; }
+  @keyframes drift { from { transform: translateX(-260px); } to { transform: translateX(100vw); } }
+  .stars { display: none; }
+  @media (prefers-color-scheme: dark) {
+    .stars { display: block; position: absolute; inset: 0; color: #dcecf0; }
+    .stars circle { animation: twinkle 4s ease-in-out infinite alternate; }
+    .stars circle:nth-child(3n) { animation-duration: 2.8s; animation-delay: -1s; }
+    .stars circle:nth-child(3n + 1) { animation-duration: 5.5s; animation-delay: -3s; }
+  }
+  @keyframes twinkle { from { opacity: 0.2; } to { opacity: 0.9; } }
+
+  /* The bird */
+  .bird { overflow: visible; }
+  .bird .wing { transform-origin: 11px 20px; }
+  .bird .eye { transform-origin: 25.5px 14.5px; animation: blink 5s infinite; }
+  .bird .song { opacity: 0; stroke: var(--text); }
+  @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
+  .brand:hover .bird, .bird.singing { animation: hop 0.5s cubic-bezier(0.3, 0, 0.3, 1) 2; }
+  .brand:hover .wing, .bird.singing .wing { animation: flap 0.167s ease-in-out 6 alternate; }
+  .brand:hover .song, .bird.singing .song { animation: sing 0.5s ease-out 2; }
+  @keyframes hop { 0%, 100% { transform: none; } 45% { transform: translateY(-6px) rotate(-8deg); } }
+  @keyframes flap { from { transform: none; } to { transform: rotate(-50deg); } }
+  @keyframes sing { 0% { opacity: 0; transform: translateX(-3px); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: translateX(4px); } }
+  .flying { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; }
+  .flying .wing { animation: flap 0.11s ease-in-out infinite alternate; }
+
+  /* Movement on controls */
+  .btn, #refresh-btn, .actions button { transition: background-color 0.15s, color 0.15s, transform 0.15s; }
+  .btn:active:not(:disabled), .actions button:active:not(:disabled) { transform: scale(0.93); }
+  #composer { transition: border-color 0.2s, box-shadow 0.2s; }
+  #composer:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 16%, transparent), var(--shadow); }
+  .actions .like:hover:not(:disabled) svg { transform: scale(1.15); }
+  .actions .like svg { transition: transform 0.15s; }
+  .actions .delete:hover:not(:disabled) svg { animation: wiggle 0.35s; }
+  @keyframes wiggle { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+  .like .count { display: inline-block; }
+  .heart { position: relative; }
+  .spark {
+    position: absolute;
+    left: calc(50% - 3px);
+    top: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .error { animation: drop-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  @keyframes drop-in { from { opacity: 0; transform: translateY(-10px); } }
+  dialog[open] { animation: pop-in 0.25s cubic-bezier(0.2, 1.3, 0.4, 1); }
+  dialog[open]::backdrop { animation: fade-in 0.2s; }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(0.94); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .empty svg { animation: hop 1.8s ease-in-out infinite; }
+
+  /* Placeholder rows for the first load */
+  .skeleton i { display: block; border-radius: 8px; background: var(--border); animation: pulse 1s ease-in-out infinite alternate; }
+  .skeleton i.avatar { border-radius: 50%; }
+  .skeleton .post-body i { height: 13px; margin: 6px 0 12px; }
+  @keyframes pulse { to { opacity: 0.45; } }
+
+  @media (max-width: 480px) {
+    main { padding: 12px 10px 48px; }
+    .post, #composer { padding-left: 12px; padding-right: 12px; }
+    .avatar:not(.small) { width: 38px; height: 38px; font-size: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bird" viewBox="0 0 40 40">
+    <path d="M32 15.5 39 19l-7 3z" fill="#f08a24"/>
+    <path d="M2 14c5 1 8 2 10 4 1-7 5.5-11 11-11 6 0 10 4.5 10 11 0 9-6 15-14.5 15C9 33 3 26 2 14z" fill="#ffd02e"/>
+    <path d="M10 20c6-1 11 1 13 6-5 3-11 1-13-6z" fill="#e5a800"/>
+    <circle cx="25.5" cy="14.5" r="2" fill="#2b2100"/>
+  </symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24">
+    <path d="M12 20.500S3.5 15.5 3.5 9.300A4.7 4.7 0 0 1 12 6.600a4.7 4.7 0 0 1 8.5 2.700c0 6.2-8.5 11.2-8.5 11.200z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-cloud" viewBox="0 -10 100 46">
+    <path d="M14 36a12 12 0 0 1 0-24c2 0 4 .5 5.5 1.300A19 19 0 0 1 56 9.5 14 14 0 0 1 76 18c1.5-.7 3.200-1 5-1a9.5 9.5 0 0 1 0 19z" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<div class="sky" aria-hidden="true">
+  <svg class="stars" width="100%" height="100%" fill="currentColor">
+    <circle cx="4%" cy="110" r="1.5"/><circle cx="9%" cy="230" r="1"/><circle cx="14%" cy="90" r="1"/><circle cx="17%" cy="320" r="1.5"/><circle cx="22%" cy="160" r="1.2"/><circle cx="35%" cy="80" r="1"/><circle cx="48%" cy="268" r="1.2"/><circle cx="63%" cy="76" r="1.4"/><circle cx="78%" cy="140" r="1"/><circle cx="90%" cy="300" r="1.4"/><circle cx="87%" cy="95" r="1.6"/><circle cx="92%" cy="210" r="1"/><circle cx="96%" cy="130" r="1.3"/>
+  </svg>
+  <svg class="cloud" width="200" height="92"><use href="#i-cloud"/></svg>
+  <svg class="cloud" width="130" height="60"><use href="#i-cloud"/></svg>
+  <svg class="cloud" width="240" height="110"><use href="#i-cloud"/></svg>
+</div>
+
 <header>
   <div class="bar">
-    <h1>chirp</h1>
-    <div>
-      <label for="token">Signed in as</label>
+    <div class="brand">
+      <svg id="logo-bird" class="bird" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M32 15.5 39 19l-7 3z" fill="#f08a24"/>
+        <path d="M2 14c5 1 8 2 10 4 1-7 5.5-11 11-11 6 0 10 4.5 10 11 0 9-6 15-14.5 15C9 33 3 26 2 14z" fill="#ffd02e"/>
+        <path class="wing" d="M10 20c6-1 11 1 13 6-5 3-11 1-13-6z" fill="#e5a800"/>
+        <circle class="eye" cx="25.5" cy="14.5" r="2" fill="#2b2100"/>
+        <path class="song" d="m40 11 4-3M42 18h5M40 25l4 3" fill="none" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h1>chirp</h1>
+    </div>
+    <div class="account">
+      <label for="token" class="sr-only">Signed in as</label>
+      <span class="avatar small" data-my-avatar aria-hidden="true"></span>
       <select id="token">
-        <option value="najad-token">najad-token</option>
-        <option value="sara-token">sara-token</option>
+        <option value="najad-token">najad</option>
+        <option value="sara-token">sara</option>
       </select>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
     </div>
   </div>
 </header>
@@ -167,21 +435,37 @@
 <main>
   <div id="errors" aria-live="polite"></div>
 
-  <form id="composer" class="card">
-    <textarea id="post-text" placeholder="What's happening?" maxlength="1000" required></textarea>
-    <div class="composer-row">
-      <span class="muted" id="char-count">0</span>
-      <button type="submit" class="primary" id="post-btn">Post</button>
+  <form id="composer" class="panel">
+    <span class="avatar" data-my-avatar aria-hidden="true"></span>
+    <div class="composer-body">
+      <textarea id="post-text" aria-label="Write a post" placeholder="What's happening?" maxlength="1000" required></textarea>
+      <div class="composer-row">
+        <span class="muted" id="char-count">0</span>
+        <button type="submit" class="btn primary" id="post-btn">Post</button>
+      </div>
     </div>
   </form>
 
-  <div class="composer-row" style="margin: 0 0 8px;">
-    <span class="muted" id="status"></span>
-    <button type="button" class="primary" id="refresh-btn" style="padding: 3px 12px; font-size: 0.85rem;">Refresh</button>
+  <div class="feed-head">
+    <h2>Timeline</h2>
+    <span class="muted" id="status" role="status"></span>
+    <button type="button" id="refresh-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.800M20 3v5h-5"/></svg>
+      Refresh
+    </button>
   </div>
 
-  <div id="timeline"></div>
+  <div id="timeline" class="panel"></div>
 </main>
+
+<dialog id="delete-dialog" class="panel" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete this post?</h2>
+  <p>You can't undo this.</p>
+  <form method="dialog">
+    <button class="btn" value="cancel">Cancel</button>
+    <button class="btn danger" value="delete">Delete</button>
+  </form>
+</dialog>
 
 <script>
   const API = "http://localhost:8000";
@@ -199,6 +483,8 @@
   const textArea = document.getElementById("post-text");
   const charCount = document.getElementById("char-count");
   const postBtn = document.getElementById("post-btn");
+  const deleteDialog = document.getElementById("delete-dialog");
+  const logoBird = document.getElementById("logo-bird");
   const refreshBtn = document.getElementById("refresh-btn");
 
   // Remembers which posts this token has liked, so the button can toggle.
@@ -270,6 +556,108 @@
     while (errorsEl.children.length > 5) errorsEl.lastChild.remove();
   }
 
+  // ---- Animation ----------------------------------------------------------
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Resolves when the animation ends. The timeout covers background tabs,
+  // where browsers pause animations.
+  function animate(el, keyframes, options) {
+    if (calm.matches || !el) return Promise.resolve();
+    const anim = el.animate(keyframes, { easing: "cubic-bezier(0.2, 0.8, 0.3, 1)", ...options });
+    const limit = (options.duration || 0) + (options.delay || 0) + 100;
+    return Promise.race([
+      anim.finished.catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, limit)),
+    ]);
+  }
+
+  const findPost = (id) => timelineEl.querySelector(`[data-id="${id}"]`);
+
+  function showSkeleton() {
+    for (const width of ["85%", "60%", "72%"]) {
+      const row = document.createElement("div");
+      row.className = "post skeleton";
+      row.setAttribute("aria-hidden", "true");
+      row.innerHTML = '<i class="avatar"></i><div class="post-body"><i style="width:28%"></i><i></i></div>';
+      row.querySelector(".post-body i:last-child").style.width = width;
+      timelineEl.append(row);
+    }
+  }
+
+  function animateFirstLoad() {
+    [...timelineEl.children].slice(0, 10).forEach((card, i) => {
+      animate(card, [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
+        { duration: 500, delay: i * 65, fill: "backwards" });
+    });
+  }
+
+  const closed = { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0, overflow: "hidden" };
+
+  function animateNewPost(card) {
+    if (!card) return;
+    card.style.contentVisibility = "visible"; // so the height below is the real one
+    animate(card, [closed, { height: card.offsetHeight + "px", overflow: "hidden" }], { duration: 450 });
+    animate(card, [{ backgroundColor: "color-mix(in srgb, var(--canary) 35%, transparent)" }, { backgroundColor: "transparent" }],
+      { duration: 1800, easing: "ease-out" });
+  }
+
+  function animateRemoval(card) {
+    if (!card) return Promise.resolve();
+    return animate(card, [
+      { height: card.offsetHeight + "px", overflow: "hidden" },
+      { ...closed, transform: "translateX(40px)" },
+    ], { duration: 320, easing: "ease-in-out", fill: "forwards" });
+  }
+
+  function animateLike(card, nowLiked) {
+    if (!card) return;
+    animate(card.querySelector(".count"),
+      [{ transform: `translateY(${nowLiked ? 12 : -12}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
+      { duration: 280 });
+    const heart = card.querySelector(".heart");
+    if (!nowLiked) {
+      animate(heart, [{ transform: "scale(0.75)" }, { transform: "none" }], { duration: 250 });
+      return;
+    }
+    animate(heart, [{ transform: "scale(0.4)" }, { transform: "scale(1.45)", offset: 0.45 }, { transform: "none" }], { duration: 480 });
+    if (calm.matches) return;
+    const colours = ["var(--liked)", "var(--canary)", "var(--focus)"];
+    for (let i = 0; i < 9; i++) {
+      const spark = document.createElement("span");
+      spark.className = "spark";
+      spark.style.background = colours[i % 3];
+      heart.append(spark);
+      const angle = (i / 9) * Math.PI * 2;
+      const reach = i % 2 ? 17 : 23;
+      animate(spark, [
+        { transform: "scale(0.3)", opacity: 1 },
+        { transform: `translate(${Math.cos(angle) * reach}px, ${Math.sin(angle) * reach}px) scale(1)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(${Math.cos(angle) * reach * 1.2}px, ${Math.sin(angle) * reach * 1.2}px) scale(0)`, opacity: 0 },
+      ], { duration: 620 }).then(() => spark.remove());
+    }
+  }
+
+  // Your post leaves by bird: from the Post button, up and off the screen.
+  function sendBird() {
+    if (calm.matches) return;
+    const from = postBtn.getBoundingClientRect();
+    const bird = logoBird.cloneNode(true);
+    bird.classList.remove("singing");
+    bird.classList.add("flying");
+    document.body.append(bird);
+    const x = from.left + from.width / 2 - 17;
+    const y = from.top - 8;
+    const endX = innerWidth + 60;
+    const at = (t, dy, turn, scale) =>
+      ({ transform: `translate(${x + (endX - x) * t}px, ${y + dy}px) rotate(${turn}deg) scale(${scale})` });
+    animate(bird, [at(0, 0, 0, 0.4), at(0.15, -34, -20, 1.3), at(0.45, -12, 10, 1.4), at(1, -y - 80, -30, 1.1)],
+      { duration: 1300, easing: "ease-in-out" }).then(() => bird.remove());
+
+    logoBird.classList.add("singing");
+    setTimeout(() => logoBird.classList.remove("singing"), 1000);
+  }
+
   // ---- Timeline -----------------------------------------------------------
 
   function likeCountOf(post) {
@@ -279,13 +667,43 @@
     return null;
   }
 
+  function icon(id, size) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", size);
+    svg.setAttribute("height", size);
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(ns, "use");
+    use.setAttribute("href", "#" + id);
+    svg.append(use);
+    return svg;
+  }
+
+  // Each user gets a steady colour, spread around the wheel by id.
+  function paintAvatar(el, name, userId) {
+    el.textContent = name.charAt(0);
+    el.style.setProperty("--hue", (userId * 137 + 60) % 360);
+  }
+
+  function updateMyAvatars() {
+    const name = tokenSelect.selectedOptions[0].textContent;
+    for (const el of document.querySelectorAll("[data-my-avatar]")) {
+      paintAvatar(el, name, TOKEN_USER_IDS[tokenSelect.value]);
+      animate(el, [{ transform: "scale(0.6) rotate(-20deg)" }, { transform: "none" }],
+        { duration: 400, easing: "cubic-bezier(0.2, 1.6, 0.4, 1)" });
+    }
+  }
+
   function renderPosts(posts) {
     timelineEl.replaceChildren();
     if (!posts.length) {
-      const p = document.createElement("p");
-      p.className = "empty";
-      p.textContent = "No posts yet. Write the first one!";
-      timelineEl.append(p);
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      const title = document.createElement("strong");
+      title.textContent = "No posts yet";
+      empty.append(icon("i-bird", 56), title, "Write the first one!");
+      timelineEl.append(empty);
       return;
     }
 
@@ -293,26 +711,36 @@
     const liked = getLiked();
 
     for (const post of posts) {
+      const username = post.username || "user" + post.owner_id;
+
       const card = document.createElement("article");
-      card.className = "card";
+      card.className = "post";
+      card.dataset.id = post.id;
+
+      const avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      paintAvatar(avatar, username, post.owner_id);
+
+      const body = document.createElement("div");
+      body.className = "post-body";
 
       const head = document.createElement("div");
       head.className = "post-head";
-      const who = document.createElement("span");
       const name = document.createElement("span");
       name.className = "username";
-      name.textContent = "@" + (post.username || "user" + post.owner_id);
-      who.append(name);
+      name.textContent = "@" + username;
+      head.append(name);
       if (post.owner_id === myId) {
         const you = document.createElement("span");
         you.className = "you";
         you.textContent = "you";
-        who.append(you);
+        head.append(you);
       }
       const id = document.createElement("span");
       id.className = "muted";
       id.textContent = "#" + post.id;
-      head.append(who, id);
+      head.append(id);
 
       const text = document.createElement("p");
       text.className = "post-text";
@@ -322,44 +750,63 @@
       actions.className = "actions";
 
       const isLiked = liked.has(post.id);
+      const count = likeCountOf(post);
       const likeBtn = document.createElement("button");
       likeBtn.type = "button";
-      likeBtn.className = isLiked ? "unlike" : "like";
-      likeBtn.textContent = isLiked ? "♥ Unlike" : "♡ Like";
+      likeBtn.className = isLiked ? "like on" : "like";
+      likeBtn.title = isLiked ? "Unlike" : "Like";
+      likeBtn.setAttribute("aria-pressed", isLiked);
+      likeBtn.setAttribute("aria-label", count === null ? "Like" : `Like, ${count} so far`);
+      if (count === null) likeBtn.title += " (the API didn't return a like count for this post)";
+      const heart = document.createElement("span");
+      heart.className = "heart";
+      heart.append(icon("i-heart", 19));
+      const countEl = document.createElement("span");
+      countEl.className = "count";
+      countEl.textContent = count === null ? "–" : String(count);
+      likeBtn.append(heart, countEl);
       likeBtn.onclick = () => toggleLike(post.id, isLiked, likeBtn);
-
-      const count = likeCountOf(post);
-      const likes = document.createElement("span");
-      likes.className = "likes";
-      likes.textContent = count === null ? "– likes" : `${count} like${count === 1 ? "" : "s"}`;
-      if (count === null) likes.title = "The API didn't return a like count for this post";
-
-      actions.append(likeBtn, likes);
+      actions.append(likeBtn);
 
       if (post.owner_id === myId) {
         const del = document.createElement("button");
         del.type = "button";
         del.className = "delete";
-        del.textContent = "Delete";
+        del.append(icon("i-trash", 17), "Delete");
         del.onclick = () => deletePost(post.id, del);
         actions.append(del);
       }
 
-      card.append(head, text, actions);
+      body.append(head, text, actions);
+      card.append(avatar, body);
       timelineEl.append(card);
     }
   }
 
+  function confirmDelete() {
+    return new Promise((resolve) => {
+      deleteDialog.returnValue = "cancel";
+      deleteDialog.addEventListener("close", () => resolve(deleteDialog.returnValue === "delete"), { once: true });
+      deleteDialog.showModal();
+    });
+  }
+
+  let firstLoad = true;
+
   async function loadPosts() {
     refreshBtn.disabled = true;
     statusEl.textContent = "Loading…";
+    if (firstLoad && !timelineEl.children.length) showSkeleton();
     try {
       const data = await api("GET", "/posts");
       const posts = (data && data.posts) || [];
       renderPosts(posts);
+      if (firstLoad) animateFirstLoad();
+      firstLoad = false;
       statusEl.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"}`;
     } catch (e) {
       statusEl.textContent = "Couldn't load posts";
+      if (firstLoad) timelineEl.replaceChildren();
       showError(e);
     } finally {
       refreshBtn.disabled = false;
@@ -374,10 +821,12 @@
     if (!text) return;
     postBtn.disabled = true;
     try {
-      await api("POST", "/posts", { text });
+      const created = await api("POST", "/posts", { text });
+      sendBird();
       textArea.value = "";
       updateCount();
       await loadPosts();
+      animateNewPost(findPost(created.post_id));
     } catch (e) {
       showError(e);
     } finally {
@@ -393,6 +842,10 @@
       isLiked ? liked.delete(postId) : liked.add(postId);
       saveLiked(liked);
       await loadPosts();
+      const card = findPost(postId);
+      animateLike(card, !isLiked);
+      // The list was redrawn, so put keyboard focus back on the heart.
+      card?.querySelector(".like").focus({ preventScroll: true });
     } catch (e) {
       showError(e);
       btn.disabled = false;
@@ -400,10 +853,11 @@
   }
 
   async function deletePost(postId, btn) {
-    if (!confirm("Delete this post?")) return;
+    if (!(await confirmDelete())) return;
     btn.disabled = true;
     try {
       await api("DELETE", `/posts/${postId}`);
+      await animateRemoval(findPost(postId));
       await loadPosts();
     } catch (e) {
       showError(e);
@@ -413,6 +867,7 @@
 
   function updateCount() {
     charCount.textContent = `${textArea.value.length} / ${textArea.maxLength}`;
+    charCount.classList.toggle("near", textArea.value.length >= textArea.maxLength * 0.9);
   }
 
   // ---- Wiring -------------------------------------------------------------
@@ -425,9 +880,11 @@
   refreshBtn.addEventListener("click", loadPosts);
   tokenSelect.addEventListener("change", () => {
     localStorage.setItem("chirp-token", tokenSelect.value);
+    updateMyAvatars();
     loadPosts();
   });
 
+  updateMyAvatars();
   updateCount();
   loadPosts();
 </script>
