@@ -48,7 +48,8 @@ def save_post(owner_id,text): #saving the post to the database and returning the
         return row[0]
 
 
-def list_posts(): #list all posts from the database
+
+def list_posts(user_id): #list all posts from the database
 
     results = []
     with pool.connection() as conn:
@@ -63,9 +64,14 @@ def list_posts(): #list all posts from the database
         ''').fetchall()
 
 
+    liked_post_ids = get_liked_post_ids(user_id)
 
     for row in rows:
-        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3], "likes": row[4]})
+        if row[0]  in liked_post_ids:
+            liked_by_me = True
+        else:
+            liked_by_me = False
+        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3], "likes": row[4], "liked_by_me" : liked_by_me})
     return results
 
 
@@ -99,14 +105,6 @@ def like_post(user_id, post_id):  #Liking post , updated to like post in the dat
             (user_id, post_id)
         )
 
-
-# You write these two:
-
-# unlike_post(user_id, post_id)
-# count_likes(post_id), using fetchone() and returning row[0]
-
-
-
 def unlike_post(user_id,post_id):
     with pool.connection() as conn:
         conn.execute('DELETE FROM likes WHERE user_id = %s and post_id = %s',(user_id,post_id))
@@ -116,3 +114,23 @@ def count_likes(post_id):
     with pool.connection() as conn:
         count = conn.execute('SELECT COUNT(*) from likes where post_id = %s',(post_id,)).fetchone()[0]
     return count
+
+
+
+
+def get_liked_post_ids(user_id):
+
+    #we need to take get the posts_id where likes.user_id == user_id
+    # and then put it into a set and then return 
+    if user_id is None:
+        return set()
+    with pool.connection() as conn:
+        posts_liked_by_user_id = conn.execute('SELECT post_id from likes where user_id = %s',(user_id,)).fetchall()
+
+    liked_post_ids = set()
+    for row in posts_liked_by_user_id:
+        liked_post_ids.add(row[0])
+
+    return liked_post_ids
+
+

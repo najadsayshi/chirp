@@ -15,6 +15,12 @@ def get_current_user(authorization : str | None = Depends(auth_header)):
     return user_id
 
 
+
+# for user to get likes, and to use in get_posts in the home feed,if no user is logged in, then return None
+def get_optional_user(header: str | None = Depends(auth_header)):
+    return get_user_from_token(header)
+    
+
 @router.post("/posts", status_code=201)
 def create_post(post: createPost, owner_id : int = Depends(get_current_user)):
     
@@ -23,9 +29,11 @@ def create_post(post: createPost, owner_id : int = Depends(get_current_user)):
 
 
 @router.get("/posts")
-def get_posts():
+def get_posts(user_id : int | None = Depends(get_optional_user)):
 
-    posts = list_posts()
+
+
+    posts = list_posts(user_id)
     return {"posts" : posts}
 
 
@@ -83,4 +91,5 @@ def unlike(post_id : int, user_id : int = Depends(get_current_user)):
     unlike_post(user_id,post_id)
     count = count_likes(post_id)
     return {"post_id": post_id, "likes": count}
+
 
