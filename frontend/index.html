@@ -487,12 +487,6 @@
   const logoBird = document.getElementById("logo-bird");
   const refreshBtn = document.getElementById("refresh-btn");
 
-  // Remembers which posts this token has liked, so the button can toggle.
-  // (The API's post list doesn't say whether the current user liked a post.)
-  const likedKey = () => "chirp-liked:" + tokenSelect.value;
-  const getLiked = () => new Set(JSON.parse(localStorage.getItem(likedKey()) || "[]"));
-  const saveLiked = (set) => localStorage.setItem(likedKey(), JSON.stringify([...set]));
-
   tokenSelect.value = localStorage.getItem("chirp-token") || "najad-token";
 
   // ---- API helper ---------------------------------------------------------
@@ -708,7 +702,6 @@
     }
 
     const myId = TOKEN_USER_IDS[tokenSelect.value];
-    const liked = getLiked();
 
     for (const post of posts) {
       const username = post.username || "user" + post.owner_id;
@@ -749,7 +742,7 @@
       const actions = document.createElement("div");
       actions.className = "actions";
 
-      const isLiked = liked.has(post.id);
+      const isLiked = post.liked_by_me;
       const count = likeCountOf(post);
       const likeBtn = document.createElement("button");
       likeBtn.type = "button";
@@ -838,9 +831,6 @@
     btn.disabled = true;
     try {
       await api(isLiked ? "DELETE" : "POST", `/posts/${postId}/like`);
-      const liked = getLiked();
-      isLiked ? liked.delete(postId) : liked.add(postId);
-      saveLiked(liked);
       await loadPosts();
       const card = findPost(postId);
       animateLike(card, !isLiked);
