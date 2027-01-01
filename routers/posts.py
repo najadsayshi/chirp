@@ -1,24 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.security import APIKeyHeader
 from models import createPost
-from database.store import get_user_from_token, save_post, list_posts, read_post, remove_post, like_post, count_likes, unlike_post,edit_post
+from database.store import save_post, list_posts, read_post, remove_post, like_post, count_likes, unlike_post,edit_post
+from routers.auth import get_current_user, get_optional_user
 router = APIRouter()
 
-auth_header = APIKeyHeader(name="Authorization", auto_error=False)
-
-
-def get_current_user(authorization : str | None = Depends(auth_header)):
-
-    user_id = get_user_from_token(authorization)
-    if user_id is None:
-        raise HTTPException(status_code=401,detail="Login First bro")
-    return user_id
-
-
-
-# for user to get likes, and to use in get_posts in the home feed,if no user is logged in, then return None
-def get_optional_user(header: str | None = Depends(auth_header)):
-    return get_user_from_token(header)
     
 
 @router.post("/posts", status_code=201)
