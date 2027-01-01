@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from routers.posts import router as posts_router
+from routers.users import router as users_router
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -23,3 +24,5 @@ app.add_middleware(
 
 
 app.include_router(posts_router)
+
+app.include_router(users_router)

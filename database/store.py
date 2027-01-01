@@ -141,4 +141,28 @@ def edit_post(post_id,text): #editing the post in the database
     with pool.connection() as conn:
         conn.execute('UPDATE posts SET text = %s WHERE id = %s',(text,post_id))
 
+
+
+
+def follow_user(follower_id, followed_id): #following a user
+
+
+    with pool.connection() as conn:
+        conn.execute('INSERT INTO follows (follower_id,followed_id) VALUES (%s,%s) ON CONFLICT DO NOTHING',(follower_id,followed_id))
+
+
+def unfollow_user(follower_id,followed_id): #unfollowing a user
+
+    with pool.connection() as conn:
+        conn.execute('DELETE FROM follows where follower_id = %s and followed_id = %s',(follower_id,followed_id))
+
+def user_exists(user_id):  #checking if a user exists or no
+    with pool.connection() as conn:
+        row = conn.execute('SELECT id FROM users WHERE id = %s', (user_id,)).fetchone()
+
+    if row:
+        return True
+    else:
+        return False
+    
     
