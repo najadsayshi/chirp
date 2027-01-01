@@ -194,8 +194,8 @@
     padding-top: 12px;
     border-top: 1px solid var(--border);
   }
-  #char-count { font-variant-numeric: tabular-nums; }
-  #char-count.near { color: var(--danger); font-weight: 600; }
+  .char-count { font-variant-numeric: tabular-nums; }
+  .char-count.near { color: var(--danger); font-weight: 600; }
 
   .btn {
     border: 0;
@@ -277,7 +277,27 @@
   .actions .like:hover:not(:disabled), .actions .like.on { color: var(--liked); }
   .actions .like:hover:not(:disabled) { background: var(--liked-bg); }
   .actions .like.on svg { fill: currentColor; }
+  .actions .edit { margin-left: auto; }
+  .actions .edit:hover:not(:disabled) { background: var(--sunken); color: var(--text); }
   .actions .delete:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger); }
+
+  .edit-form { margin: 6px 0; }
+  .edit-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    max-height: 50vh;
+    field-sizing: content;
+    resize: none;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    outline: 0;
+    padding: 8px 12px;
+    background: var(--sunken);
+  }
+  .edit-form textarea:focus { border-color: var(--focus); }
+  .edit-row { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+  .edit-row .char-count { margin-right: auto; }
 
   .empty { text-align: center; color: var(--muted); padding: 48px 24px; }
   .empty svg { margin: 0 auto 14px; }
@@ -391,6 +411,9 @@
   <symbol id="i-heart" viewBox="0 0 24 24">
     <path d="M12 20.500S3.5 15.5 3.5 9.300A4.7 4.7 0 0 1 12 6.600a4.7 4.7 0 0 1 8.5 2.700c0 6.2-8.5 11.2-8.5 11.200z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
   </symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24">
+    <path d="M4 20l1-4.500L16 4.500l3.500 3.500-11 11zM13.500 7l3.500 3.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="i-trash" viewBox="0 0 24 24">
     <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
@@ -438,9 +461,9 @@
   <form id="composer" class="panel">
     <span class="avatar" data-my-avatar aria-hidden="true"></span>
     <div class="composer-body">
-      <textarea id="post-text" aria-label="Write a post" placeholder="What's happening?" maxlength="1000" required></textarea>
+      <textarea id="post-text" aria-label="Write a post" placeholder="What's happening?" maxlength="200" required></textarea>
       <div class="composer-row">
-        <span class="muted" id="char-count">0</span>
+        <span class="muted char-count" id="char-count">0</span>
         <button type="submit" class="btn primary" id="post-btn">Post</button>
       </div>
     </div>
@@ -472,7 +495,7 @@
 
   // Mirrors the hardcoded tokens in database/store.py. The API doesn't expose
   // "who am I", so the page needs this to know which posts are yours.
-  // The server still checks ownership on delete.
+  // The server still checks ownership on edit and delete.
   const TOKEN_USER_IDS = { "najad-token": 1, "sara-token": 2 };
 
   const tokenSelect = document.getElementById("token");
@@ -762,6 +785,13 @@
       actions.append(likeBtn);
 
       if (post.owner_id === myId) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "edit";
+        edit.append(icon("i-pencil", 17), "Edit");
+        edit.onclick = () => openEditor(post, card).focus();
+        actions.append(edit);
+
         const del = document.createElement("button");
         del.type = "button";
         del.className = "delete";
@@ -773,7 +803,79 @@
       body.append(head, text, actions);
       card.append(avatar, body);
       timelineEl.append(card);
+      if (drafts.has(post.id)) openEditor(post, card);
     }
+  }
+
+  // Unsaved edits by post id. Every reload redraws the timeline, so this is
+  // what keeps an open edit box alive when you like another post, for example.
+  const drafts = new Map();
+
+  // Swaps the post's text and buttons for an edit box, and returns the box.
+  function openEditor(post, card) {
+    const body = card.querySelector(".post-body");
+    const text = body.querySelector(".post-text");
+    const actions = body.querySelector(".actions");
+
+    const form = document.createElement("form");
+    form.className = "edit-form";
+    const box = document.createElement("textarea");
+    box.maxLength = textArea.maxLength;
+    box.setAttribute("aria-label", "Edit post");
+    box.value = drafts.get(post.id) ?? post.text;
+    drafts.set(post.id, box.value);
+
+    const row = document.createElement("div");
+    row.className = "edit-row";
+    const counter = document.createElement("span");
+    counter.className = "muted char-count";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "btn";
+    cancel.textContent = "Cancel";
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.className = "btn primary";
+    save.textContent = "Save";
+    row.append(counter, cancel, save);
+    form.append(box, row);
+
+    const close = () => {
+      drafts.delete(post.id);
+      form.replaceWith(text, actions);
+    };
+
+    box.addEventListener("input", () => {
+      drafts.set(post.id, box.value);
+      updateCount(box, counter);
+    });
+    box.addEventListener("keydown", submitOnCtrlEnter);
+    cancel.onclick = () => {
+      close();
+      actions.querySelector(".edit").focus({ preventScroll: true });
+    };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const newText = box.value.trim();
+      save.disabled = cancel.disabled = box.readOnly = true;
+      try {
+        await api("PATCH", `/posts/${post.id}`, { text: newText });
+        text.textContent = newText;
+        close();
+        await loadPosts();
+        // The list was redrawn, so put keyboard focus back on the Edit button.
+        findPost(post.id)?.querySelector(".edit")?.focus({ preventScroll: true });
+      } catch (e) {
+        showError(e);
+        save.disabled = cancel.disabled = box.readOnly = false;
+      }
+    };
+
+    text.remove();
+    actions.replaceWith(form);
+    updateCount(box, counter);
+    return box;
   }
 
   function confirmDelete() {
@@ -817,7 +919,7 @@
       const created = await api("POST", "/posts", { text });
       sendBird();
       textArea.value = "";
-      updateCount();
+      updateCount(textArea, charCount);
       await loadPosts();
       animateNewPost(findPost(created.post_id));
     } catch (e) {
@@ -855,27 +957,30 @@
     }
   }
 
-  function updateCount() {
-    charCount.textContent = `${textArea.value.length} / ${textArea.maxLength}`;
-    charCount.classList.toggle("near", textArea.value.length >= textArea.maxLength * 0.9);
+  function updateCount(box, counter) {
+    counter.textContent = `${box.value.length} / ${box.maxLength}`;
+    counter.classList.toggle("near", box.value.length >= box.maxLength * 0.9);
+  }
+
+  function submitOnCtrlEnter(e) {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.target.form.requestSubmit();
   }
 
   // ---- Wiring -------------------------------------------------------------
 
   composer.addEventListener("submit", createPost);
-  textArea.addEventListener("input", updateCount);
-  textArea.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) composer.requestSubmit();
-  });
+  textArea.addEventListener("input", () => updateCount(textArea, charCount));
+  textArea.addEventListener("keydown", submitOnCtrlEnter);
   refreshBtn.addEventListener("click", loadPosts);
   tokenSelect.addEventListener("change", () => {
     localStorage.setItem("chirp-token", tokenSelect.value);
+    drafts.clear();
     updateMyAvatars();
     loadPosts();
   });
 
   updateMyAvatars();
-  updateCount();
+  updateCount(textArea, charCount);
   loadPosts();
 </script>
 </body>
