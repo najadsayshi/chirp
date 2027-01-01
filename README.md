@@ -1,6 +1,6 @@
 # chirp
 
-A small Twitter-like backend API built with **FastAPI** and **PostgreSQL**. Users can create, list, view, delete and like short text posts. A simple HTML frontend is included.
+A small Twitter-like backend API built with **FastAPI** and **PostgreSQL**. Users can create, list, view, edit, delete and like short text posts. A simple HTML frontend is included.
 
 ## Tech stack
 
@@ -119,6 +119,7 @@ For now, tokens are hardcoded in `database/store.py` for development:
 | `POST`   | `/posts`                | Yes  | Create a post                                               |
 | `GET`    | `/posts`                | No   | List all posts with usernames and like counts, newest first |
 | `GET`    | `/posts/{post_id}`      | No   | Get a single post                                           |
+| `PATCH`  | `/posts/{post_id}`      | Yes  | Edit a post's text (owner only)                             |
 | `DELETE` | `/posts/{post_id}`      | Yes  | Delete a post (owner only)                                  |
 | `POST`   | `/posts/{post_id}/like` | Yes  | Like a post                                                 |
 | `DELETE` | `/posts/{post_id}/like` | Yes  | Remove your like from a post                                |
@@ -145,14 +146,31 @@ curl http://127.0.0.1:8000/posts
 ```
 
 ```json
-{ "posts": [ { "id": 1, "owner_id": 1, "text": "Hello chirp!", "username": "najad", "likes": 0 } ] }
+{ "posts": [ { "id": 1, "owner_id": 1, "text": "Hello chirp!", "username": "najad", "likes": 0, "liked_by_me": false } ] }
 ```
+
+`liked_by_me` is always `false` unless you send a valid `Authorization` header.
 
 **Get a post**
 
 ```bash
 curl http://127.0.0.1:8000/posts/1
 ```
+
+**Edit a post**
+
+```bash
+curl -X PATCH http://127.0.0.1:8000/posts/1 \
+  -H "Authorization: Bearer najad-token" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Hello again!"}'
+```
+
+```json
+{ "message": "Post updated successfully", "post_id": 1 }
+```
+
+Post text must be 1 to 200 characters, for both new posts and edits. Spaces at the start and end are removed first.
 
 **Delete a post**
 
@@ -179,7 +197,7 @@ Liking the same post twice counts once. To unlike, send the same request with `-
 | Status | Meaning                                   |
 |--------|-------------------------------------------|
 | `401`  | Missing or invalid token                  |
-| `403`  | You're trying to delete someone else's post |
+| `403`  | You're trying to edit or delete someone else's post |
 | `404`  | Post not found                            |
 | `422`  | Invalid request body or id                |
 
@@ -202,7 +220,7 @@ Liking the same post twice counts once. To unlike, send the same request with `-
 ## Roadmap
 
 - [ ] Real user accounts and login instead of hardcoded tokens
-- [ ] Update (edit) posts
+- [x] Update (edit) posts
 - [x] Likes
 - [ ] Replies and follows
 - [ ] Automated tests
