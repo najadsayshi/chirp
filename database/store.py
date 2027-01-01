@@ -134,3 +134,11 @@ def get_liked_post_ids(user_id):
     return liked_post_ids
 
 
+
+
+def edit_post(post_id,text): #editing the post in the database
+
+    with pool.connection() as conn:
+        conn.execute('UPDATE posts SET text = %s WHERE id = %s',(text,post_id))
+
+    

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import APIKeyHeader
 from models import createPost
-from database.store import get_user_from_token, save_post, list_posts, read_post, remove_post, like_post, count_likes, unlike_post
+from database.store import get_user_from_token, save_post, list_posts, read_post, remove_post, like_post, count_likes, unlike_post,edit_post
 router = APIRouter()
 
 auth_header = APIKeyHeader(name="Authorization", auto_error=False)
@@ -93,3 +93,19 @@ def unlike(post_id : int, user_id : int = Depends(get_current_user)):
     return {"post_id": post_id, "likes": count}
 
 
+
+@router.patch("/posts/{post_id}")
+def edit(newPost : createPost,post_id : int, user_id :int = Depends(get_current_user)):
+
+    post = read_post(post_id) #reading the post
+    if not post:
+        raise HTTPException(status_code=404, detail='No such post exists mate')
+    post_owner_id = post.owner_id #getting post owner id
+
+    if post_owner_id != user_id: 
+        raise HTTPException(status_code=403, detail="You cant edit others post mate")
+    
+
+    message = edit_post(post_id,newPost.text)
+
+    return {"message": "Post updated successfully", "post_id": post_id}
