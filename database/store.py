@@ -65,13 +65,19 @@ def list_posts(user_id): #list all posts from the database
 
 
     liked_post_ids = get_liked_post_ids(user_id)
+    followed_user_ids = get_followed_user_ids(user_id)
 
     for row in rows:
         if row[0]  in liked_post_ids:
             liked_by_me = True
         else:
             liked_by_me = False
-        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3], "likes": row[4], "liked_by_me" : liked_by_me})
+
+        if row[1] in followed_user_ids:
+            followed_by_me = True
+        else:
+            followed_by_me = False
+        results.append({"id": row[0], "owner_id": row[1], "text": row[2], "username": row[3], "likes": row[4], "liked_by_me" : liked_by_me, "followed_by_me":followed_by_me})
     return results
 
 
@@ -165,4 +171,18 @@ def user_exists(user_id):  #checking if a user exists or no
     else:
         return False
     
-    
+
+
+
+def get_followed_user_ids(user_id):
+    if user_id is None:
+        return set()
+    with pool.connection() as conn:
+        followed = conn.execute('SELECT followed_id FROM follows where follower_id  = %s',(user_id,)).fetchall()
+
+    followed_user_ids = set()
+
+    for row in followed:
+        followed_user_ids.add(row[0])
+
+    return followed_user_ids
